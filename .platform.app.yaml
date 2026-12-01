@@ -1,0 +1,38 @@
+# Platform.sh application: Shiatsu Society PWA (static build served by Platform.sh).
+# Add this as a second app alongside the Drupal app (see docs/PLATFORMSH.md).
+name: app
+type: 'nodejs:22'
+
+build:
+  flavor: none
+
+variables:
+  env:
+    # Overridable per environment: platform variable:create --level environment env:VITE_DRUPAL_BASE_URL ...
+    VITE_DRUPAL_JSONAPI_PREFIX: /jsonapi
+
+hooks:
+  build: |
+    set -e
+    npm ci
+    npm run build
+
+web:
+  commands:
+    start: sleep infinity
+  locations:
+    '/':
+      root: 'dist'
+      index: ['index.html']
+      scripts: false
+      allow: true
+      # SPA routing: unknown paths fall back to index.html
+      passthru: '/index.html'
+      expires: 1h
+      rules:
+        '^/assets/':
+          expires: 1y
+        '^/(sw\.js|manifest\.webmanifest|index\.html)$':
+          expires: -1
+
+disk: 256
